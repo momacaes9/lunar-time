@@ -9,7 +9,7 @@ APOLLO11 = datetime(1969, 7, 20, 20, 17, 40, tzinfo=timezone.utc)
 def test_units():
     assert c.LUSEC_PER_LUNE == 30 * 86_400
     assert abs(c.LUSEC_SI - 0.98435296) < 1e-8
-    assert abs(c.CIRCADIA_HOURS - 23.6245) < 1e-4
+    assert abs(c.MACAES_HOURS - 23.6245) < 1e-4
 
 
 def test_apollo11_is_lune0_of_year0():
@@ -53,7 +53,7 @@ def test_round_trip(zone):
     for days in (0.1, 400.7, 9_999.3, 21_000.9, -3_000.2):
         dt = (APOLLO11 + timedelta(days=days)).replace(microsecond=0)
         t = c.from_utc(dt, zone)
-        back = c.to_utc(t.year, t.lune, t.circadia, t.hour, t.minute, t.second, zone=zone)
+        back = c.to_utc(t.year, t.lune, t.macaes, t.hour, t.minute, t.second, zone=zone)
         assert abs((back - dt).total_seconds()) < 1.0
 
 
@@ -62,7 +62,7 @@ def test_monotonic():
     prev = None
     for i in range(0, 40 * 24 * 60, 37):
         t = c.from_utc(base + timedelta(minutes=i))
-        key = (t.abs_lune, t.circadia, t.hour, t.minute, t.second)
+        key = (t.abs_lune, t.macaes, t.hour, t.minute, t.second)
         assert prev is None or key >= prev
         prev = key
 
@@ -90,3 +90,24 @@ def test_invalid_lune():
     short = next(y for y in range(30) if c.lunes_in_year(y) == 11)
     with pytest.raises(ValueError):
         c.to_jde(short, 12, 1)
+
+
+def test_mnemonics():
+    assert abs(c.earth_days_to_macaes(64) - 65) < 0.05          # 64 days ≈ 65 Mc
+    h = c.macaes_to_earth_hours(1)
+    assert abs(h - (23 + 37 / 60)) < 0.01                        # 1 Mc ≈ 23 h 37 min
+    assert c.earth_days_to_macaes(c.SYNODIC_DAYS) == pytest.approx(30)
+
+
+@pytest.mark.parametrize("zone,lon", [("MED", 0.0), ("TRQ", 30.0), ("COP", -15.0), ("VKM", 180.0)])
+def test_sun_markers_hold_in_every_zone(zone, lon):
+    """Mc 8 ≈ sunrise, 16 ≈ noon, 23 ≈ sunset at each zone's centre."""
+    start = c.EPOCH_JDE + 700 * c.SYNODIC_DAYS
+    for step in range(0, 30 * 24):
+        jde = start + step / 24 * c.MACAES_HOURS / 24
+        t = c.from_jde(jde, zone)
+        dial = c.solar_dial(jde, lon)
+        if t.macaes == 16 and t.hour == 0 and t.minute < 60:
+            assert abs(((dial - 12 + 12) % 24) - 12) < 0.4          # within ~0.4 sun-hour of noon
+        if t.macaes == 8 and t.hour == 12:
+            assert abs(dial - 6) < 0.5

@@ -16,17 +16,33 @@ physics instead of copying Earth's 24 h / 365 d habits.
 
 | Unit | Definition | SI value |
 |---|---|---|
-| **lusec** (ls) | 1/86 400 circadia | 0.984 352 962 s |
+| **lusec** (ls) | 1/86 400 macaes | 0.984 352 962 s |
 | lunar minute / hour | 60 ls / 3 600 ls | 59.06 s / 59.06 min |
-| **circadia** (cir) | 24 lunar hours = 1/30 lune | 23.6245 h |
-| **lune** | mean synodic month = 30 circadia | 29.530 588 861 d |
+| **macaes** (Mc) | 24 lunar hours = 1/30 lune | 23.6245 h |
+| **lune** | mean synodic month = 30 macaes | 29.530 588 861 d |
 | **sun-hour** | 1/24 lune (solar dial only) | 29.53 h |
 | **year** | 11 or 12 lunes | mean 346.620 d |
 
-The circadia is the human day. It is 23 min shorter than an Earth day, close enough for
-circadian entrainment under artificial light (the Mars sol is 39 min *longer*).
-Circadia 1 starts at **Prime Midnight**: mean new moon, when the Earth-facing meridian is darkest.
-Circadia 16 starts at Prime Noon (full moon).
+The macaes is the human day. It is 23 min shorter than an Earth day, close enough for
+macaesn entrainment under artificial light (the Mars sol is 39 min *longer*).
+Macaes 1 starts at **Prime Midnight**: mean new moon, when the Earth-facing meridian is darkest.
+Macaes 16 starts at Prime Noon (full moon).
+
+### Named unit: the macaes
+
+The human day is named **macaes** (symbol **Mc**) after Monica Macaes, the system's author.
+It follows the SI habit of naming units after people: lowercase for the name, capital for the
+symbol, the same as newton (N) and kelvin (K). The plural is also *macaes*.
+
+### Four rules to remember
+
+1. **1 Mc ≈ 23 h 37 min.** Same clock face as Earth, but every tick is 1.6% short
+   (1 lunar second ≈ 0.98 s, 1 lunar hour ≈ 59 min).
+2. **64 Earth days ≈ 65 macaes.** The error is 26 minutes.
+3. **30 macaes = 1 lunar day = 1 lune.** This is exact, with no remainder, ever.
+4. **The Sun follows the macaes number, in every zone:**
+   Mc 1 midnight · Mc 8 sunrise · Mc 16 noon · Mc 23 sunset.
+   This holds because zone offsets track longitude, so a person learns it once and uses it everywhere.
 
 ## 3. Epoch — the Tranquility Era (TE)
 
@@ -56,7 +72,7 @@ Imbres, Vapores, Frigus, Humor, Crisis, Insulae, **Procella** (the 12th; skipped
 
 ## 5. Time zones
 
-24 solar zones, 15° wide, centred on 15°·k. Offset = k × 1 circadia 06:00 (= 1/24 lune).
+24 solar zones, 15° wide, centred on 15°·k. Offset = k × 1 macaes 06:00 (= 1/24 lune).
 East is ahead, as on Earth. Zones are named after a real feature inside each band
 (Tranquillitatis, Copernicus, Von Kármán, Korolev …). The one band with no famous feature is
 named after Katherine Johnson (honorary).
@@ -102,8 +118,36 @@ LTC − TT grows by 56.02 µs/day (≈2 s per century). STS civil dates are comp
 1. UTC → TT: add TAI−UTC (leap-second table) + 32.184 s → JDE.
 2. `civil = (JDE − epoch)·86400 / lusec_SI − leap_lusecs(JDE)`
 3. Add the zone offset (+3 600 ls when Polar Summer Time applies).
-4. `lune, rest = divmod(civil, 2 592 000)`; then circadia, hours, minutes, seconds.
+4. `lune, rest = divmod(civil, 2 592 000)`; then macaes, hours, minutes, seconds.
 5. Year = the largest y with `start_lune(y) ≤ lune`.
 
 The inverse is exact up to the one-lusec ambiguity at a leap (as in UTC).
 Reference code: `selene/core.py` (Python) and `web/index.html` (JS port, cross-checked).
+
+## 11. Prior art and what is new
+
+| Work | What it covers | What STS adds |
+|---|---|---|
+| **Coordinated Lunar Time (LTC)**: ESA proposal 2023; US OSTP directive April 2024; NIST model 2024; PMO/LTE440 2025 | A physical time scale (clock rate, ns-level synchronisation) | STS is a **civil layer on top of LTC** (days, calendar, zones). LTC itself defines none of these. |
+| **Peter Kokh, "Adopting a Lunar Calendar"** (Moon Society, 1987–2005) | "Sunth" months of 29/30 Earth dates, 7–8-day weeks, Metonic or Earth-aligned years, 30 zones of 12° | A sub-day phase-locked to the Sun (macaes); a year based on the **Moon's own seasons** (eclipse year, Cassini's laws); the **Saros as the leap cycle**; Polar Summer Time; leap lusecs; relativity; tides |
+| Mission practice (Apollo used Houston time, Chang'e uses Beijing time) | An Earth time zone carried to the Moon | Local solar meaning |
+
+We found no earlier proposal that uses the eclipse year as the lunar civil year, or the Saros as
+its leap cycle.
+
+## 12. Anticipated objections
+
+| Objection | Answer |
+|---|---|
+| "LTC runs 58.7 µs/day fast, not 56.02." | Both figures are correct for different clocks. 58.7 µs/day is the lunar-centre frame. 56.02 µs/day (Ashby & Patla 2024) is a clock on the lunar surface, which is where people live. `LTC_RATE` is one constant and can be changed. |
+| "Why not a 24-hour Earth day?" | A 24 h day drifts against the Sun by 0.53 days every lune. With the macaes, 30 always fit exactly, so the Sun returns to the same macaes number each lune (rule 4). |
+| "The macaes is not 24 h, so it is bad for sleep." | It is 22.5 min shorter than an Earth day, within human circadian entrainment range. The Mars sol is 39 min longer, and NASA crews have worked on Mars time. |
+| "Lunar seasons are negligible." | At the equator, yes, which is why there is no DST there. At the poles, where most planned bases are, the ±1.54° swing decides whether crater rims get sunlight. Polar Summer Time applies only there. |
+| "Leap seconds end in 2035." | The CGPM (2022) decided to stop UTC leap seconds by 2035. STS uses TT internally, so only the UTC↔TT table changes. Leap lusecs are independent of UTC. |
+| "The year start drifts." | The Saros rule plus a correction every 1216 years keeps the year within 1 lune of the true lunar equinox. This is tested over 1000 years. |
+| "Clock jumps make times ambiguous." | As with UTC and DST, the hour around a Polar Summer Time switch and the lusec around a leap lusec are ambiguous. LTC (SI seconds) is the unambiguous timestamp for machines; STS is for people. |
+| "Is the astronomy accurate?" | It is low-precision Meeus, good to minutes. That is plenty for a civil calendar, which is defined by mean motions on purpose. |
+
+Sources: NASA "A Time Standard for the Moon"; White House OSTP Celestial Time Standardization
+Policy (2024); Wikipedia "Coordinated Lunar Time"; P. Kokh, Moon Society white paper; Ashby & Patla,
+*Astron. J.* 2024; Meeus, *Astronomical Algorithms* (2nd ed.).

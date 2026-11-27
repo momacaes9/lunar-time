@@ -6,9 +6,9 @@ A civil time standard for the Moon, built from the Moon's own physics:
 * LTC  — Lunar Coordinated Time: SI seconds on the lunar surface. Runs
          ~56.02 µs/day faster than Earth clocks (general relativity).
 * Lune — one mean synodic month = one lunar solar day (sunrise to sunrise).
-* Circadia — 1/30 lune ≈ 23.62 h. A human-scale "day" for circadian health
+* Macaes — 1/30 lune ≈ 23.62 h. A human-scale "day" for macaesn health
          (the Sun itself only rises once every 29.5 Earth days).
-* Lusec — 1/86 400 circadia ≈ 0.98435 SI s. 24 lunar hours × 60 × 60.
+* Lusec — 1/86 400 macaes ≈ 0.98435 SI s. 24 lunar hours × 60 × 60.
 * Year — the Moon's *seasonal* year. By Cassini's laws the Moon's equator
          keeps a fixed 1.54° tilt to the ecliptic while its node precesses,
          so lunar seasons repeat every eclipse year (346.62 d), not 365.24 d.
@@ -32,11 +32,11 @@ from datetime import datetime, timedelta, timezone
 SYNODIC_DAYS = 29.530588861        # mean synodic month (lune), TT days
 ECLIPSE_YEAR_DAYS = 346.620075883  # lunar seasonal year
 ANOMALISTIC_DAYS = 27.554549886    # perigee to perigee (tides)
-CIRCADIA_PER_LUNE = 30
-LUSEC_PER_CIRCADIA = 86_400
-LUSEC_PER_LUNE = CIRCADIA_PER_LUNE * LUSEC_PER_CIRCADIA      # 2 592 000
+MACAES_PER_LUNE = 30
+LUSEC_PER_MACAES = 86_400
+LUSEC_PER_LUNE = MACAES_PER_LUNE * LUSEC_PER_MACAES      # 2 592 000
 LUSEC_SI = SYNODIC_DAYS * 86_400 / LUSEC_PER_LUNE            # ≈ 0.984353 s
-CIRCADIA_HOURS = SYNODIC_DAYS * 24 / CIRCADIA_PER_LUNE       # ≈ 23.6245 h
+MACAES_HOURS = SYNODIC_DAYS * 24 / MACAES_PER_LUNE       # ≈ 23.6245 h
 
 LTC_RATE = 56.02e-6 / 86_400       # LTC − TT fractional rate (Ashby & Patla 2024)
 QUAD_TERM_DAYS = 0.00015437        # Meeus mean-phase T² coefficient
@@ -73,7 +73,7 @@ ZONES = {
     "SHK": (0, "Shackleton Polar (south)"),
     "PRY": (0, "Peary Polar (north)"),
 }
-ZONE_STEP_LUSEC = LUSEC_PER_LUNE // 24       # 108 000 = 1 circadia 06:00
+ZONE_STEP_LUSEC = LUSEC_PER_LUNE // 24       # 108 000 = 1 macaes 06:00
 POLAR_SUMMER_LUSEC = 3_600                   # +1 lunar hour
 
 # TAI − UTC (s) since 1972; earlier dates use 10 s (approximation).
@@ -180,7 +180,7 @@ def sky(jde: float) -> dict:
 class SeleneTime:
     year: int
     lune: int          # 1-based within year
-    circadia: int      # 1..30
+    macaes: int      # 1..30
     hour: int
     minute: int
     second: int
@@ -195,7 +195,7 @@ class SeleneTime:
 
     def __str__(self) -> str:
         st = "+PST" if self.summer_time else ""
-        return (f"TE {self.year} · {self.lune_name} {self.circadia:02d} · "
+        return (f"TE {self.year} · {self.lune_name} {self.macaes:02d} · "
                 f"{self.hour:02d}:{self.minute:02d}:{self.second:02d} {self.zone}{st}")
 
 
@@ -216,7 +216,7 @@ def from_jde(jde: float, zone: str = "MED") -> SeleneTime:
     off, summer = _zone_offset(zone, jde)
     total = math.floor(civil) + off
     n, rem = divmod(total, LUSEC_PER_LUNE)
-    cir, rem = divmod(rem, LUSEC_PER_CIRCADIA)
+    cir, rem = divmod(rem, LUSEC_PER_MACAES)
     h, rem = divmod(rem, 3600)
     m, s = divmod(rem, 60)
     y = year_of_lune(n)
@@ -228,12 +228,12 @@ def from_utc(dt: datetime, zone: str = "MED") -> SeleneTime:
     return from_jde(utc_to_jde(dt), zone)
 
 
-def to_jde(year: int, lune: int, circadia: int, hour=0, minute=0, second=0,
+def to_jde(year: int, lune: int, macaes: int, hour=0, minute=0, second=0,
            zone: str = "MED") -> float:
     if not 1 <= lune <= lunes_in_year(year):
         raise ValueError(f"TE {year} has {lunes_in_year(year)} lunes")
     n = year_start_lune(year) + lune - 1
-    local = (n * LUSEC_PER_LUNE + (circadia - 1) * LUSEC_PER_CIRCADIA
+    local = (n * LUSEC_PER_LUNE + (macaes - 1) * LUSEC_PER_MACAES
              + hour * 3600 + minute * 60 + second)
     jde = EPOCH_JDE + local * LUSEC_SI / 86_400
     for _ in range(3):  # zone/summer/leap depend weakly on the instant
@@ -263,6 +263,29 @@ def solar_dial(jde: float, lon_deg: float) -> float:
     phase = ((jde - EPOCH_JDE) / SYNODIC_DAYS) % 1
     eot = sky(jde)["equation_of_time_h"] / (SYNODIC_DAYS * 24)
     return ((phase + lon_deg / 360 + eot) % 1) * 24
+
+
+# ---------------------------------------------------------------- mnemonics
+SUN_MARKERS = {1: "midnight", 8: "sunrise", 16: "noon", 23: "sunset"}
+
+
+def earth_days_to_macaes(days: float) -> float:
+    """Exact conversion. Rule of thumb: 64 Earth days ≈ 65 macaes."""
+    return days * 86_400 / (LUSEC_SI * LUSEC_PER_MACAES)
+
+
+def macaes_to_earth_hours(mc: float) -> float:
+    """Exact conversion. Rule of thumb: 1 macaes ≈ 23 h 37 min."""
+    return mc * MACAES_HOURS
+
+
+def sun_event(macaes_number: int) -> str:
+    """What the Sun does on a given macaes of the lune, in local zone time.
+    Holds in every solar zone because zone offsets track longitude."""
+    marks = sorted(SUN_MARKERS)
+    key = max(m for m in marks if m <= macaes_number)
+    nxt = {1: "night", 8: "morning", 16: "afternoon", 23: "night"}[key]
+    return SUN_MARKERS[key] if key == macaes_number else nxt
 
 
 def now(zone: str = "MED") -> SeleneTime:

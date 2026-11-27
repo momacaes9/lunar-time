@@ -11,7 +11,7 @@ TE 0 · Nectar 09 · 21:07:34 TRQ          ← Apollo 11 lands
 
 ## What's new about it
 
-- **Circadia** (23.62 h): a human-scale day, exactly 1/30 of a lunar solar day. 1 **lusec** = 0.98435 s.
+- **Macaes** (23.62 h): a human-scale day, exactly 1/30 of a lunar solar day. 1 **lusec** = 0.98435 s.
 - **A year based on the Moon's own seasons.** Under Cassini's laws lunar seasons repeat every 346.62 days (the eclipse year), not 365.
 - **The Saros is the leap cycle.** 223 lunes = 19 lunar years, so each Saros has 5 short years, plus one extra lune every 1216 years. Max error: 1 lune per millennium.
 - **24 named solar zones** (Tranquillitatis, Copernicus, Von Kármán, Korolev …), plus two polar zones.
@@ -27,12 +27,12 @@ python -m selene now --zone SHK        # live time at the south pole
 python -m selene convert 2026-11-27T06:20Z --zone TRQ
 python -m selene to-utc 61 1 1 00:00:00 --zone MED
 python -m selene zones | units
-python -m pytest                       # 17 tests, incl. Apollo 11 sun-elevation check
+python -m pytest                       # 22 tests, incl. Apollo 11 sun-elevation check
 ```
 
 The live clock (`web/index.html`) is a single file you can open in any browser. It switches between EN and PT.
 
-Full spec: [docs/SPEC.md](docs/SPEC.md).
+Full spec, prior-art comparison and anticipated objections: [docs/SPEC.md](docs/SPEC.md).
 
 ## License
 MIT © Monica Macaes

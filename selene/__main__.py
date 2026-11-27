@@ -22,7 +22,7 @@ def main(argv=None):
     p = sub.add_parser("convert", help="UTC ISO time → Selene time")
     p.add_argument("utc"); p.add_argument("--zone", default="MED")
     p = sub.add_parser("to-utc", help="Selene time → UTC")
-    for a in ("year", "lune", "circadia"):
+    for a in ("year", "lune", "macaes"):
         p.add_argument(a, type=int)
     p.add_argument("time", nargs="?", default="00:00:00"); p.add_argument("--zone", default="MED")
     sub.add_parser("zones"); sub.add_parser("units")
@@ -38,16 +38,18 @@ def main(argv=None):
         jde = c.utc_to_jde(dt); _show(c.from_jde(jde, a.zone), jde)
     elif a.cmd == "to-utc":
         h, m, s = (int(x) for x in a.time.split(":"))
-        print(c.to_utc(a.year, a.lune, a.circadia, h, m, s, zone=a.zone).isoformat())
+        print(c.to_utc(a.year, a.lune, a.macaes, h, m, s, zone=a.zone).isoformat())
     elif a.cmd == "zones":
         for code, (k, name) in sorted(c.ZONES.items(), key=lambda kv: kv[1][0]):
             print(f"{code}  {k:+3d}  {k*15:+5d}°  {name}")
     elif a.cmd == "units":
         print(f"1 lusec    = {c.LUSEC_SI:.9f} SI s")
-        print(f"1 circadia = {c.CIRCADIA_HOURS:.6f} Earth h  (86 400 lusec)")
-        print(f"1 lune     = {c.SYNODIC_DAYS} Earth days (30 circadia)")
+        print(f"1 macaes = {c.MACAES_HOURS:.6f} Earth h  (86 400 lusec)")
+        print(f"1 lune     = {c.SYNODIC_DAYS} Earth days (30 macaes)")
         print(f"1 year     = 11 or 12 lunes, mean {c.ECLIPSE_YEAR_DAYS} days")
-        print(f"zone step  = 1 circadia 06:00 = {c.ZONE_STEP_LUSEC*c.LUSEC_SI/3600:.3f} Earth h")
+        print("\nRemember:  1 Mc ≈ 23 h 37 min  ·  64 Earth days ≈ 65 Mc  ·  30 Mc = 1 lunar day")
+        print("           Sun: Mc 1 midnight · 8 sunrise · 16 noon · 23 sunset (any zone)")
+        print(f"zone step  = 1 macaes 06:00 = {c.ZONE_STEP_LUSEC*c.LUSEC_SI/3600:.3f} Earth h")
 
 
 if __name__ == "__main__":

@@ -83,12 +83,12 @@ p.note{margin:0;color:var(--muted);font-size:13px;max-width:65ch}
       <dl>
         <dt>1 lusec</dt><dd>0.984353 s</dd>
         <dt>1 <span data-i="lh">lunar hour</span></dt><dd>59.061 min</dd>
-        <dt>1 circadia</dt><dd>23.6245 h</dd>
+        <dt>1 macaes</dt><dd>23.6245 h</dd>
         <dt>1 lune</dt><dd>29.5306 d</dd>
-        <dt data-i="zstep">zone step</dt><dd>1 cir 06:00</dd>
+        <dt data-i="zstep">zone step</dt><dd>1 Mc 06:00</dd>
         <dt data-i="year">year</dt><dd>11–12 lunes · 346.62 d</dd>
       </dl>
-      <p class="note" data-i="unitsNote">Circadia keep humans near a 24 h rhythm (Mars sols run 39 min long; Moon circadia run 23 min short). The Sun itself rises once per lune.</p>
+      <p class="note" data-i="unitsNote">The macaes (Mc), named after Monica Macaes, keeps people near a 24 h rhythm. Remember: 1 Mc ≈ 23 h 37 min · 64 Earth days ≈ 65 Mc · Sun at Mc 1 midnight, 8 sunrise, 16 noon, 23 sunset, in every zone.</p>
     </div>
     <div class="panel">
       <h2 data-i="yearH">This year</h2>
@@ -101,7 +101,7 @@ p.note{margin:0;color:var(--muted);font-size:13px;max-width:65ch}
         <label for="inUtc" data-i="fromUtc">Earth UTC → Selene</label>
         <input id="inUtc" type="datetime-local" step="1">
         <div class="out" id="outSel">—</div>
-        <label for="inSel" data-i="fromSel">Selene → Earth UTC (year lune circadia hh:mm:ss)</label>
+        <label for="inSel" data-i="fromSel">Selene → Earth UTC (year lune macaes hh:mm:ss)</label>
         <input id="inSel" value="61 1 1 00:00:00" spellcheck="false">
         <div class="out" id="outUtc">—</div>
       </div>
@@ -140,8 +140,8 @@ const phase=j=>((((j-EPOCH)/SM)%1)+1)%1;
 // ---- UI ----
 const P=n=>String(n).padStart(2,"0");
 const I18N={pt:{zone:"Fuso",farW:"lado oculto",near:"voltado à Terra",farE:"lado oculto",env:"Ambiente lunar",units:"Unidades",lh:"hora lunar",zstep:"passo de fuso",year:"ano",
- unitsNote:"Circadias mantêm humanos perto de um ritmo de 24 h (o sol marciano é 39 min mais longo; a circadia lunar é 23 min mais curta). O próprio Sol nasce uma vez por lunação.",
- yearH:"Este ano",conv:"Conversor",fromUtc:"UTC da Terra → Selene",fromSel:"Selene → UTC da Terra (ano lunação circadia hh:mm:ss)",
+ unitsNote:"O macaes (Mc), em homenagem a Monica Macaes, mantém as pessoas perto de um ritmo de 24 h. Lembre: 1 Mc ≈ 23 h 37 min · 64 dias da Terra ≈ 65 Mc · Sol no Mc 1 meia-noite, 8 nascer, 16 meio-dia, 23 pôr do sol, em qualquer fuso.",
+ yearH:"Este ano",conv:"Conversor",fromUtc:"UTC da Terra → Selene",fromSel:"Selene → UTC da Terra (ano lunação macaes hh:mm:ss)",
  foot:"O ano 0 da Era da Tranquilidade (TE) contém o pouso da Apollo 11. Os anos seguem as estações da própria Lua (leis de Cassini, ano de eclipses de 346,62 dias); o Saros (223 lunações = 19 anos) é o ciclo bissexto. O LTC corre 56,02 µs/dia mais rápido que o tempo da Terra.",
  season:["verão boreal","verão austral"],rows:["Estação","Sol (lat. selenográfica)","Maré sólida","Terra iluminada","Libração (lon, lat)","Equação do tempo","Segundos-lusec bissextos","LTC − TT"],
  quake:"janela de sismos profundos",ecl:"temporada de eclipses",pst:"horário de verão polar",short:"Ano curto: 11 lunações (Procella é pulada).",long:"Ano longo: 12 lunações."},
