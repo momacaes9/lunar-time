@@ -1,0 +1,10 @@
+[project]
+name = "selene-time"
+version = "1.0.0"
+description = "Selene Time System: civil time zones, units and calendar for the Moon"
+authors = [{ name = "Monica Macaes" }]
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+selene = "selene.__main__:main"

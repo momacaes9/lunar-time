@@ -1,0 +1,194 @@
+<title>Selene Time</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: survey-chart page — giant clock, a 360° zone band that shows day/night
+   sweeping across the Moon, then instrument panels in a wrapping grid. */
+:root{
+  --bg:#e8ebef; --panel:#f6f7f9; --ink:#172033; --muted:#5a6478; --line:#c9cfd9;
+  --sun:#d08a00; --earth:#2f63d6; --night:#26304a; --day:#f3d27a;
+  --display:"Chakra Petch",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1422; --panel:#161d2f; --ink:#e3e8f2; --muted:#93a0b8; --line:#2a3550;
+  --sun:#f2b33d; --earth:#6f9bff; --night:#0a0e18; --day:#e9c463; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1422; --panel:#161d2f; --ink:#e3e8f2; --muted:#93a0b8; --line:#2a3550;
+  --sun:#f2b33d; --earth:#6f9bff; --night:#0a0e18; --day:#e9c463; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:28px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+.brand b{color:var(--sun)}
+.lang{display:flex;gap:4px}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer} button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+.clock .date{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);font-weight:500;color:var(--muted);text-wrap:balance}
+.clock .time{font-family:var(--display);font-weight:700;font-size:clamp(56px,13vw,148px);line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.clock .time small{font-size:.28em;color:var(--sun);margin-left:.2em;letter-spacing:.06em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14px}
+.chip{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;background:var(--panel)}
+.chip.warn{border-color:var(--sun);color:var(--sun)}
+.band{position:relative;height:88px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.band canvas{width:100%;height:100%;display:block}
+.bandlbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0;display:grid;gap:10px;align-content:start}
+.panel h2{margin:0;font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dt{color:var(--muted)} dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.form{display:grid;gap:8px} .form .pair{display:flex;gap:6px;flex-wrap:wrap} .form input{min-width:0;flex:1}
+.out{font-family:var(--mono);font-size:13px;word-break:break-word}
+.lunes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.lunes div{font-size:11px;text-align:center;padding:6px 2px;border:1px solid var(--line);border-radius:5px;overflow:hidden;text-overflow:ellipsis}
+.lunes .cur{background:var(--ink);color:var(--bg)} .lunes .off{opacity:.35;border-style:dashed}
+p.note{margin:0;color:var(--muted);font-size:13px;max-width:65ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><b>●</b> Selene Time System <span style="color:var(--muted)">· v1</span></div>
+    <div class="lang"><button id="en" aria-pressed="true">EN</button><button id="pt" aria-pressed="false">PT</button></div>
+  </header>
+
+  <section class="clock">
+    <div class="date" id="date">TE 60 · Humor 21</div>
+    <div class="time" id="time">06:57:26<small id="zoneTag">TRQ</small></div>
+    <div class="row" style="margin-top:10px">
+      <label for="zone" data-i="zone">Zone</label>
+      <select id="zone"></select>
+      <span class="chip" id="utc">UTC —</span>
+      <span class="chip" id="solar">☀ —</span>
+      <span id="flags" class="row"></span>
+    </div>
+  </section>
+
+  <section>
+    <div class="band"><canvas id="band" aria-label="Day and night across the 24 lunar zones"></canvas></div>
+    <div class="bandlbl"><span>180°W</span><span data-i="farW">far side</span><span>0° · <span data-i="near">facing Earth</span></span><span data-i="farE">far side</span><span>180°E</span></div>
+  </section>
+
+  <div class="grid">
+    <div class="panel">
+      <h2 data-i="env">Lunar environment</h2>
+      <dl id="env"></dl>
+    </div>
+    <div class="panel">
+      <h2 data-i="units">Units</h2>
+      <dl>
+        <dt>1 lusec</dt><dd>0.984353 s</dd>
+        <dt>1 <span data-i="lh">lunar hour</span></dt><dd>59.061 min</dd>
+        <dt>1 circadia</dt><dd>23.6245 h</dd>
+        <dt>1 lune</dt><dd>29.5306 d</dd>
+        <dt data-i="zstep">zone step</dt><dd>1 cir 06:00</dd>
+        <dt data-i="year">year</dt><dd>11–12 lunes · 346.62 d</dd>
+      </dl>
+      <p class="note" data-i="unitsNote">Circadia keep humans near a 24 h rhythm (Mars sols run 39 min long; Moon circadia run 23 min short). The Sun itself rises once per lune.</p>
+    </div>
+    <div class="panel">
+      <h2 data-i="yearH">This year</h2>
+      <div class="lunes" id="lunes"></div>
+      <p class="note" id="yearNote"></p>
+    </div>
+    <div class="panel">
+      <h2 data-i="conv">Converter</h2>
+      <div class="form">
+        <label for="inUtc" data-i="fromUtc">Earth UTC → Selene</label>
+        <input id="inUtc" type="datetime-local" step="1">
+        <div class="out" id="outSel">—</div>
+        <label for="inSel" data-i="fromSel">Selene → Earth UTC (year lune circadia hh:mm:ss)</label>
+        <input id="inSel" value="61 1 1 00:00:00" spellcheck="false">
+        <div class="out" id="outUtc">—</div>
+      </div>
+    </div>
+  </div>
+  <p class="note" data-i="foot">Tranquility Era (TE) year 0 contains the Apollo 11 landing. Years follow the Moon's own seasons (Cassini's laws, 346.62-day eclipse year); the Saros (223 lunes = 19 years) is the leap cycle. LTC runs 56.02 µs/day faster than Earth time.</p>
+</div>
+
+<script>
+// ---- port of selene/core.py (keep in sync) ----
+const SM=29.530588861, LUNE=2592000, LUSEC=SM*86400/LUNE, EPOCH=2451550.09766+SM*-377, J2000=2451545;
+const NAMES=["Tranquilitas","Serenitas","Fecunditas","Nectar","Nubes","Imbres","Vapores","Frigus","Humor","Crisis","Insulae","Procella"];
+const ZONES={MED:[0,"Sinus Medii"],SER:[1,"Serenitatis"],TRQ:[2,"Tranquillitatis"],FEC:[3,"Fecunditatis"],CRS:[4,"Crisium"],HBT:[5,"Humboldt"],SMY:[6,"Smythii"],LOM:[7,"Lomonosov"],FMI:[8,"Fermi"],TSI:[9,"Tsiolkovskiy"],GAG:[10,"Gagarin"],POI:[11,"Poincaré"],VKM:[12,"Von Kármán"],KOR:[-11,"Korolev"],APO:[-10,"Apollo"],HZS:[-9,"Hertzsprung"],MIC:[-8,"Michelson"],KJN:[-7,"Katherine Johnson"],ORI:[-6,"Orientale"],GRI:[-5,"Grimaldi"],PRO:[-4,"Procellarum"],ARI:[-3,"Aristarchus"],INS:[-2,"Insularum"],COP:[-1,"Copernicus"],SHK:[0,"Shackleton Polar (S)"],PRY:[0,"Peary Polar (N)"]};
+const LEAPS=[[1972,1,10],[1972,7,11],[1973,1,12],[1974,1,13],[1975,1,14],[1976,1,15],[1977,1,16],[1978,1,17],[1979,1,18],[1980,1,19],[1981,7,20],[1982,7,21],[1983,7,22],[1985,7,23],[1988,1,24],[1990,1,25],[1991,1,26],[1992,7,27],[1993,7,28],[1994,7,29],[1996,1,30],[1997,7,31],[1999,1,32],[2006,1,33],[2009,1,34],[2012,7,35],[2015,7,36],[2017,1,37]];
+const fdiv=(a,b)=>Math.floor(a/b), rad=d=>((d%360)+360)%360*Math.PI/180;
+function taiUtc(d){let v=10;const y=d.getUTCFullYear(),m=d.getUTCMonth()+1;for(const[a,b,s]of LEAPS)if(y>a||(y===a&&m>=b))v=s;return v}
+const utcToJde=d=>d.getTime()/864e5+2440587.5+(taiUtc(d)+32.184)/86400;
+function jdeToUtc(j){const g=new Date(((j-2440587.5)*86400-69.184)*1000);return new Date(((j-2440587.5)*86400-taiUtc(g)-32.184)*1000)}
+const T=j=>(j-J2000)/36525;
+const leap=j=>Math.round(0.00015437*86400*(T(j)**2-T(EPOCH)**2)/LUSEC);
+const yStart=y=>fdiv(223*y+11,19)+fdiv(y,1216)-3, yLen=y=>yStart(y+1)-yStart(y);
+function yearOf(n){let y=Math.floor((n+3)*19/223);while(yStart(y)>n)y--;while(yStart(y+1)<=n)y++;return y}
+function sky(j){const t=T(j),Ms=357.52911+35999.05029*t,C=1.914602*Math.sin(rad(Ms))+0.019993*Math.sin(rad(2*Ms));
+  const sl=(280.46646+36000.76983*t+C)%360,node=(125.0445479-1934.1362891*t)%360,Mm=134.9633964+477198.8675055*t,
+  F=93.2720950+483202.0175233*t,D=297.8501921+445267.1114034*t,b=1.543*Math.sin(rad(sl-node)),ar=1+0.0549*Math.cos(rad(Mm)),
+  fm=((F%180)+180)%180;
+  return{b,eot:-C/360*SM*24,tide:48.5*(ar**3-1),quake:Math.abs(Math.cos(rad(Mm)))>0.95,earth:(1+Math.cos(rad(D)))/2,
+    libL:-6.289*Math.sin(rad(Mm)),libB:-6.688*Math.sin(rad(F)),ecl:Math.min(fm,180-fm)<12}}
+function zoneOff(z,j){let o=ZONES[z][0]*108000,s=false;if(z==="SHK"||z==="PRY"){const b=sky(j).b;s=z==="SHK"?b<0:b>0;if(s)o+=3600}return[o,s]}
+function fromJde(j,z){const L=leap(j),[o,s]=zoneOff(z,j),tot=Math.floor((j-EPOCH)*86400/LUSEC-L)+o,n=fdiv(tot,LUNE);let r=tot-n*LUNE;
+  const c=fdiv(r,86400);r-=c*86400;const y=yearOf(n);return{y,l:n-yStart(y)+1,c:c+1,h:fdiv(r,3600),m:fdiv(r%3600,60),s:r%60,n,L,summer:s}}
+function toJde(y,l,c,h,m,s,z){if(l<1||l>yLen(y))throw new Error(`TE ${y} has ${yLen(y)} lunes`);
+  const loc=(yStart(y)+l-1)*LUNE+(c-1)*86400+h*3600+m*60+s;let j=EPOCH+loc*LUSEC/86400;
+  for(let i=0;i<3;i++){j=EPOCH+(loc-zoneOff(z,j)[0]+leap(j))*LUSEC/86400}return j}
+const phase=j=>((((j-EPOCH)/SM)%1)+1)%1;
+// ---- UI ----
+const P=n=>String(n).padStart(2,"0");
+const I18N={pt:{zone:"Fuso",farW:"lado oculto",near:"voltado à Terra",farE:"lado oculto",env:"Ambiente lunar",units:"Unidades",lh:"hora lunar",zstep:"passo de fuso",year:"ano",
+ unitsNote:"Circadias mantêm humanos perto de um ritmo de 24 h (o sol marciano é 39 min mais longo; a circadia lunar é 23 min mais curta). O próprio Sol nasce uma vez por lunação.",
+ yearH:"Este ano",conv:"Conversor",fromUtc:"UTC da Terra → Selene",fromSel:"Selene → UTC da Terra (ano lunação circadia hh:mm:ss)",
+ foot:"O ano 0 da Era da Tranquilidade (TE) contém o pouso da Apollo 11. Os anos seguem as estações da própria Lua (leis de Cassini, ano de eclipses de 346,62 dias); o Saros (223 lunações = 19 anos) é o ciclo bissexto. O LTC corre 56,02 µs/dia mais rápido que o tempo da Terra.",
+ season:["verão boreal","verão austral"],rows:["Estação","Sol (lat. selenográfica)","Maré sólida","Terra iluminada","Libração (lon, lat)","Equação do tempo","Segundos-lusec bissextos","LTC − TT"],
+ quake:"janela de sismos profundos",ecl:"temporada de eclipses",pst:"horário de verão polar",short:"Ano curto: 11 lunações (Procella é pulada).",long:"Ano longo: 12 lunações."},
+ en:{season:["boreal summer","austral summer"],rows:["Season","Sun (selenographic lat.)","Solid-body tide","Earth illuminated","Libration (lon, lat)","Equation of time","Leap lusecs","LTC − TT"],
+ quake:"deep-moonquake window",ecl:"eclipse season",pst:"polar summer time",short:"Short year: 11 lunes (Procella is skipped).",long:"Long year: 12 lunes."}};
+const EN={};document.querySelectorAll("[data-i]").forEach(e=>EN[e.dataset.i]=e.textContent);
+let lang="en";try{lang=localStorage.getItem("sts-lang")||"en"}catch(e){}
+const tr=k=>(I18N[lang][k]??I18N.en[k]??EN[k]);
+function setLang(l){lang=l;try{localStorage.setItem("sts-lang",l)}catch(e){}
+  document.querySelectorAll("[data-i]").forEach(e=>e.textContent=l==="en"?EN[e.dataset.i]:(I18N.pt[e.dataset.i]??EN[e.dataset.i]));
+  en.setAttribute("aria-pressed",l==="en");pt.setAttribute("aria-pressed",l==="pt");tick();convU();convS()}
+en.onclick=()=>setLang("en");pt.onclick=()=>setLang("pt");
+const sel=document.getElementById("zone");
+Object.entries(ZONES).sort((a,b)=>a[1][0]-b[1][0]).forEach(([k,[o,n]])=>sel.add(new Option(`${k} ${o>=0?"+":""}${o} · ${n}`,k)));
+sel.value="TRQ";sel.onchange=()=>{tick();convU();convS()};
+function band(j){const cv=document.getElementById("band"),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;const x=cv.getContext("2d"),W=cv.width,H=cv.height,cs=getComputedStyle(document.documentElement);
+  const night=cs.getPropertyValue("--night").trim(),day=cs.getPropertyValue("--day").trim(),line=cs.getPropertyValue("--line").trim(),
+  sun=cs.getPropertyValue("--sun").trim(),earth=cs.getPropertyValue("--earth").trim(),ink=cs.getPropertyValue("--ink").trim();
+  const ph=phase(j),eot=sky(j).eot/(SM*24);
+  for(let px=0;px<W;px++){const lon=px/W*360-180,lst=((ph+lon/360+eot)%1+1)%1,elev=Math.sin(2*Math.PI*(lst-0.25));
+    x.fillStyle=elev>0?day:night;x.globalAlpha=elev>0?0.35+0.65*elev:1;x.fillRect(px,0,1,H)}
+  x.globalAlpha=1;x.strokeStyle=line;x.lineWidth=dpr;
+  for(let k=-12;k<=12;k++){const px=((k*15-7.5+180)/360)*W;x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke()}
+  const z=ZONES[sel.value][0],zx=((z*15+180)/360)*W;x.strokeStyle=ink;x.lineWidth=2*dpr;x.strokeRect(zx-W/48,1,W/24,H-2);
+  const noon=(((0.5-ph-eot)*360+540)%360)-180,sx=(noon+180)/360*W;x.fillStyle=sun;x.beginPath();x.arc(sx,H/2,7*dpr,0,7);x.fill();
+  const ex=(sky(j).libL+180)/360*W;x.fillStyle=earth;x.beginPath();x.arc(ex,H*0.22,5*dpr,0,7);x.fill();
+  x.fillStyle=ink;x.font=`${10*dpr}px IBM Plex Mono, monospace`;x.fillText(sel.value,Math.min(Math.max(zx-W/48+4*dpr,2),W-40*dpr),H-8*dpr)}
+function tick(){const d=new Date(),j=utcToJde(d),z=sel.value,t=fromJde(j,z),s=sky(j),L=I18N[lang];
+  date.textContent=`TE ${t.y} · ${NAMES[t.l-1]} ${P(t.c)}`;
+  time.firstChild.nodeValue=`${P(t.h)}:${P(t.m)}:${P(t.s)}`;zoneTag.textContent=z+(t.summer?"+PST":"");
+  utc.textContent="UTC "+d.toISOString().slice(0,19).replace("T"," ");
+  const lon=z==="SHK"||z==="PRY"?0:ZONES[z][0]*15,ls=((phase(j)+lon/360+s.eot/(SM*24))%1+1)%1*24;
+  solar.textContent=`☀ ${ls.toFixed(2)} sun-h · ${ls>6&&ls<18?"day":"night"}`;
+  flags.innerHTML="";[[s.quake,L.quake],[s.ecl,L.ecl],[t.summer,L.pst]].forEach(([on,txt])=>{if(on){const c=document.createElement("span");c.className="chip warn";c.textContent=txt;flags.append(c)}});
+  const R=L.rows,vals=[s.b>0?L.season[0]:L.season[1],`${s.b>=0?"+":""}${s.b.toFixed(2)}°`,`${s.tide>=0?"+":""}${s.tide.toFixed(1)} cm`,
+    `${(s.earth*100).toFixed(0)} %`,`${s.libL.toFixed(1)}°, ${s.libB.toFixed(1)}°`,`${s.eot>=0?"+":""}${s.eot.toFixed(2)} h`,`${t.L>=0?"+":""}${t.L}`,
+    `${((j-EPOCH)*86400*56.02e-6/86400).toFixed(4)} s`];
+  env.innerHTML=R.map((r,i)=>`<dt>${r}</dt><dd>${vals[i]}</dd>`).join("");
+  const n=yLen(t.y);lunes.innerHTML=NAMES.map((nm,i)=>`<div class="${i+1===t.l?"cur":""} ${i>=n?"off":""}" title="${nm}">${nm}</div>`).join("");
+  yearNote.textContent=`TE ${t.y}: `+(n===11?L.short:L.long);band(j)}
+function convU(){const v=inUtc.value;if(!v){outSel.textContent="—";return}const d=new Date(v+"Z"),t=fromJde(utcToJde(d),sel.value);
+  outSel.textContent=`TE ${t.y} · ${NAMES[t.l-1]} ${P(t.c)} · ${P(t.h)}:${P(t.m)}:${P(t.s)} ${sel.value}`}
+function convS(){try{const[a,b,c,hms="00:00:00"]=inSel.value.trim().split(/\s+/),[h,m,s]=hms.split(":").map(Number);
+  const d=jdeToUtc(toJde(+a,+b,+c,h||0,m||0,s||0,sel.value));outUtc.textContent=d.toISOString().replace(".000","")+`  (${NAMES[b-1]})`}
+  catch(e){outUtc.textContent=e.message}}
+inUtc.oninput=convU;inSel.oninput=convS;
+inUtc.value="1969-07-20T20:17:40";
+setLang(lang);setInterval(tick,1000);addEventListener("resize",tick);
+</script>
