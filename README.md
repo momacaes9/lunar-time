@@ -26,7 +26,8 @@ TE 0 · Nectar 09 · 21:07:34 TRQ          ← Apollo 11 lands
 python -m selene now --zone SHK        # live time at the south pole
 python -m selene convert 2026-11-27T06:20Z --zone TRQ
 python -m selene to-utc 61 1 1 00:00:00 --zone MED
-python -m selene zones | units
+python -m selene zones                 # list lunar time zones
+python -m selene units                 # list lunar time units
 python -m pytest                       # 22 tests, incl. Apollo 11 sun-elevation check
 ```
 
