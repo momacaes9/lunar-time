@@ -1,0 +1,37 @@
+name: Daily Moon log
+
+on:
+  schedule:
+    - cron: "17 15 * * *"  # 15:17 UTC every day
+  workflow_dispatch:        # manual "Run workflow" button
+
+permissions:
+  contents: write
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Append today's Moon age
+        run: |
+          python3 - <<'EOF'
+          from datetime import datetime, timezone
+          now = datetime.now(timezone.utc)
+          new_moon = datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)  # reference new moon
+          age = ((now - new_moon).total_seconds() / 86400) % 29.530588853
+          with open("MOON_LOG.md", "a") as f:
+              f.write(f"- {now:%Y-%m-%d %H:%M} UTC: Moon age ~{age:.2f} days (mean cycle)\n")
+          EOF
+
+      - name: Commit and push
+        env:
+          # GitHub noreply address, built from your account ID
+          EMAIL: "${{ github.repository_owner_id }}+momacaes9@users.noreply.github.com"
+        run: |
+          git config user.name "momacaes9"
+          git config user.email "$EMAIL"
+          git add MOON_LOG.md
+          git commit -m "Add daily Moon log entry"
+          git push
