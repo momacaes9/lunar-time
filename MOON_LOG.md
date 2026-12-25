@@ -15,3 +15,4 @@
 - 2026-12-22 20:54 UTC: Moon age ~13.43 days (mean cycle)
 - 2026-12-23 20:46 UTC: Moon age ~14.42 days (mean cycle)
 - 2026-12-24 20:42 UTC: Moon age ~15.42 days (mean cycle)
+- 2026-12-25 20:38 UTC: Moon age ~16.41 days (mean cycle)
